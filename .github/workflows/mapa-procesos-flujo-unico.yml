@@ -1,32 +1,16 @@
 name: "Paso 3 — Mapa de Procesos (flujo único)"
 
-# Úsalo si tu modelo de ciclo de vida NO tiene procesos en paralelo
-# (secuencial, iterativo, incremental, cascada simple, etc.).
-# Si tu modelo sí tiene ramas en paralelo, usa en su lugar el workflow
-# "mapa-procesos-paralelo.yml".
+# Modelo de ciclo de vida de PetAdopt: INCREMENTAL (justificación en la
+# wiki, página 04c-Modelo-Ciclo-Vida). En cada incremento los nueve
+# procesos clave de la ISO/IEC/IEEE 12207:2017 se ejecutan en secuencia,
+# sin ramas en paralelo, por eso se usa este workflow de flujo único.
+# Cada job representa un proceso clave y depende del anterior mediante
+# "needs:". La caracterización completa (incluidos los procesos
+# estratégicos y de apoyo) está en la wiki, página
+# 03a-Mapa-Procesos-Caracterizacion.
 #
-# Fíjate el primer proceso (Requisitos) crea el documento Y agrega su propia
-# información en el mismo job (en dos steps independientes), y el
-# último proceso (Testing) agrega su información Y hace el commit/push
-# en el mismo job. Así, cada job que ves en la pestaña Actions es un
-# proceso real del proyecto — no hay jobs de "plumbing" sin información
-# relevante ensuciando la vista del flujo.
-#
-# Cómo usarlo:
-# 1. Reemplaza el contenido de los jobs de ejemplo (requisitos, diseño,
-#    implementacion, testing) por los procesos reales que tu equipo
-#    seleccionó en el Paso 3. Puedes duplicar el bloque de un job tantas
-#    veces como procesos tengas, ajustando el "needs:" para reflejar el
-#    orden real de tu modelo de ciclo de vida.
-# 2. El primer job de la cadena es el único que debe crear el documento
-#    (con el encabezado) además de agregar su proceso, cada cosa en su
-#    propio step; los jobs intermedios solo descargan, agregan y vuelven
-#    a subir el artifact; el último job, además de agregar su proceso,
-#    hace el commit/push.
-# 3. Ve a la pestaña "Actions" -> este workflow -> "Run workflow".
-#    Se dispara SOLO manualmente para no gastar minutos de CI de la
-#    organización.
-# 4. El resultado final queda en docs/mapa-procesos.md.
+# Se ejecuta solo manualmente: Actions -> este workflow -> Run workflow.
+# El resultado queda en docs/mapa-procesos.md.
 
 on:
   workflow_dispatch:
@@ -35,36 +19,33 @@ permissions:
   contents: write
 
 jobs:
-  # -----------------------------------------------------------------
-  # Primer proceso: crea el documento (con su encabezado) en un step, y
-  # agrega su propia información en otro step, independiente. No tiene
-  # "needs:" porque es la raíz de la cadena.
-  # -----------------------------------------------------------------
-  requisitos:
-    name: "Requisitos"
+
+  necesidades:
+    name: "6.4.2 Definición de necesidades y requisitos de los interesados"
     runs-on: ubuntu-latest
     steps:
       - name: Crear documento
         run: |
           mkdir -p docs
           cat <<'EOF' > docs/mapa-procesos.md
-          # Mapa de Procesos y Modelo de Ciclo de Vida
+          # Mapa de Procesos y Modelo de Ciclo de Vida — PetAdopt
 
-          > Generado con el workflow de flujo único. La definición formal del
-          > modelo de ciclo de vida (justificación, orden, relación entre
-          > procesos) se documenta en la wiki, página `04c-Modelo-Ciclo-Vida`,
-          > no en este archivo.
+          > Generado con el workflow de flujo único. Representa los nueve procesos
+          > clave (ISO/IEC/IEEE 12207:2017) que se ejecutan en secuencia en cada
+          > incremento del modelo de ciclo de vida incremental. Los procesos
+          > estratégicos y de apoyo, y la justificación del modelo, están en la wiki
+          > (páginas 03a-Mapa-Procesos-Caracterizacion y 04c-Modelo-Ciclo-Vida).
 
           EOF
       - name: Agregar este proceso al documento
         run: |
           cat <<'EOF' >> docs/mapa-procesos.md
-          ## Proceso: Requisitos
+          ## Proceso: 6.4.2 Definición de necesidades y requisitos de los interesados
 
-          - **Entradas:** Modelo verbal extendido, necesidades de negocio e interesados
-          - **Actividades:** Elicitación, análisis y especificación de requisitos
-          - **Salidas:** Documento de especificación de requisitos
-          - **Recursos:** BABOK v3, entrevistas/supuestos del equipo
+          - **Entradas:** Enunciado del proyecto y extensión del Paso 1, actores (wiki: 02b-Actores), necesidades del negocio (wiki: 02c-Necesidades-Negocio), retroalimentación de la validación del incremento anterior.
+          - **Actividades:** Identificar a los interesados y sus roles; obtener y analizar sus necesidades; resolver las ambigüedades del enunciado; acordar con el cliente las necesidades que cubre el incremento.
+          - **Salidas:** Necesidades de los interesados (wiki: 02d-Necesidades-Interesados), registro de ambigüedades y supuestos.
+          - **Recursos:** BABOK v3, representante del cliente, wiki del proyecto.
 
           EOF
       - name: Subir artifact
@@ -74,13 +55,36 @@ jobs:
           path: docs/mapa-procesos.md
           overwrite: true
 
-  # -----------------------------------------------------------------
-  # Procesos intermedios: descargan el documento, agregan su proceso y
-  # lo vuelven a subir. Copia este bloque por cada proceso intermedio
-  # que necesites.
-  # -----------------------------------------------------------------
-  diseno:
-    name: "Diseño"
+  requisitos:
+    name: "6.4.3 Definición de requisitos del sistema/software"
+    needs: necesidades
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/
+      - name: Agregar este proceso al documento
+        run: |
+          cat <<'EOF' >> docs/mapa-procesos.md
+          ## Proceso: 6.4.3 Definición de requisitos del sistema/software
+
+          - **Entradas:** Necesidades de los interesados (NI-01 a NI-15), requisitos de calidad del enunciado, requisitos de interfaz (wiki: 02e-Requisitos-Interfaz).
+          - **Actividades:** Redactar los RF como historias de usuario con criterios de aceptación; definir los RNF con su característica de calidad, métrica y umbral; agrupar los requisitos por módulo; establecer la línea base de requisitos del incremento.
+          - **Salidas:** Requisitos funcionales y no funcionales (issues RF y RNF agrupados por módulo, vista Registro de Requisitos), línea base de requisitos.
+          - **Recursos:** Formularios de issues de GitHub, ISO/IEC 25010:2011, equipo del proyecto.
+
+          EOF
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/mapa-procesos.md
+          overwrite: true
+
+  arquitectura:
+    name: "6.4.4 Definición de la arquitectura"
     needs: requisitos
     runs-on: ubuntu-latest
     steps:
@@ -92,12 +96,40 @@ jobs:
       - name: Agregar este proceso al documento
         run: |
           cat <<'EOF' >> docs/mapa-procesos.md
-          ## Proceso: Diseño
+          ## Proceso: 6.4.4 Definición de la arquitectura
 
-          - **Entradas:** Documento de especificación de requisitos
-          - **Actividades:** Definición de módulos, interfaces y decisiones de diseño
-          - **Salidas:** Vista arquitectónica del sistema
-          - **Recursos:** Requisitos funcionales/no funcionales priorizados
+          - **Entradas:** Línea base de requisitos, RNF de rendimiento, disponibilidad y seguridad, requisitos de interfaz INT-01 a INT-04, tecnologías definidas (Python con Django, base de datos SQL).
+          - **Actividades:** Definir los componentes principales del sistema (aplicación Django, base de datos, almacenamiento de imágenes, servicios externos); definir cómo escala la aplicación para atender 1.000 usuarios simultáneos; definir las interfaces con los servicios externos; registrar las decisiones de arquitectura.
+          - **Salidas:** Descripción de la arquitectura, registro de decisiones de arquitectura, definición de las interfaces externas.
+          - **Recursos:** Documentación de Django, herramientas de diagramación, arquitecto o líder técnico del equipo.
+
+          EOF
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/mapa-procesos.md
+          overwrite: true
+
+  diseno:
+    name: "6.4.5 Definición del diseño"
+    needs: arquitectura
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/
+      - name: Agregar este proceso al documento
+        run: |
+          cat <<'EOF' >> docs/mapa-procesos.md
+          ## Proceso: 6.4.5 Definición del diseño
+
+          - **Entradas:** Descripción de la arquitectura, requisitos de los módulos del incremento, RNF-06 (WCAG 2.1 AA) y RNF-14 (navegadores y pantallas).
+          - **Actividades:** Diseñar el modelo de datos de los módulos del incremento; diseñar las vistas, formularios y URL de Django; diseñar las pantallas con criterios de accesibilidad y adaptación a móviles; revisar el diseño con el equipo.
+          - **Salidas:** Modelo de datos del incremento, diseño de las pantallas, especificación de los componentes que se construirán.
+          - **Recursos:** Herramientas de diagramación y prototipado, guía WCAG 2.1, equipo de desarrollo.
 
           EOF
       - name: Subir artifact
@@ -108,7 +140,7 @@ jobs:
           overwrite: true
 
   implementacion:
-    name: "Implementación"
+    name: "6.4.7 Implementación"
     needs: diseno
     runs-on: ubuntu-latest
     steps:
@@ -120,12 +152,12 @@ jobs:
       - name: Agregar este proceso al documento
         run: |
           cat <<'EOF' >> docs/mapa-procesos.md
-          ## Proceso: Implementación
+          ## Proceso: 6.4.7 Implementación
 
-          - **Entradas:** Vista arquitectónica del sistema
-          - **Actividades:** Construcción de los módulos definidos en el diseño
-          - **Salidas:** Componentes de software construidos
-          - **Recursos:** Estándares de codificación, entorno de desarrollo
+          - **Entradas:** Diseño del incremento, requisitos con sus criterios de aceptación, estándares de codificación.
+          - **Actividades:** Codificar los modelos, vistas y plantillas en Django, HTML, CSS y JavaScript; escribir las pruebas unitarias; documentar el código; integrar los cambios en el repositorio mediante pull requests revisados.
+          - **Salidas:** Código fuente de los módulos del incremento, pruebas unitarias, documentación técnica del código.
+          - **Recursos:** Python y Django, base de datos SQL, entorno de desarrollo, repositorio Git, equipo de desarrollo.
 
           EOF
       - name: Subir artifact
@@ -135,14 +167,93 @@ jobs:
           path: docs/mapa-procesos.md
           overwrite: true
 
-  # -----------------------------------------------------------------
-  # Último proceso: agrega su propia información Y, en el mismo job,
-  # hace el commit/push del documento final. Cambia el "needs:" para
-  # que apunte a tu ÚLTIMO proceso real.
-  # -----------------------------------------------------------------
-  testing:
-    name: "Testing"
+  integracion:
+    name: "6.4.8 Integración"
     needs: implementacion
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/
+      - name: Agregar este proceso al documento
+        run: |
+          cat <<'EOF' >> docs/mapa-procesos.md
+          ## Proceso: 6.4.8 Integración
+
+          - **Entradas:** Código del incremento, versión integrada del incremento anterior, servicios externos configurados (INT-01 a INT-04).
+          - **Actividades:** Integrar los módulos nuevos con la versión existente; conectar los servicios externos de correo, geocodificación, almacenamiento y monitoreo; desplegar la versión integrada en el entorno de pruebas; corregir los defectos de integración.
+          - **Salidas:** Versión integrada del sistema en el entorno de pruebas, registro de defectos de integración.
+          - **Recursos:** Entorno de pruebas, repositorio Git, cuentas de prueba de los servicios externos.
+
+          EOF
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/mapa-procesos.md
+          overwrite: true
+
+  verificacion:
+    name: "6.4.9 Verificación"
+    needs: integracion
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/
+      - name: Agregar este proceso al documento
+        run: |
+          cat <<'EOF' >> docs/mapa-procesos.md
+          ## Proceso: 6.4.9 Verificación
+
+          - **Entradas:** Versión integrada, criterios de aceptación de los RF, métricas y umbrales de los RNF.
+          - **Actividades:** Diseñar los casos de prueba a partir de los criterios de aceptación; ejecutar las pruebas funcionales y de regresión; ejecutar las pruebas de carga (RNF-01 a RNF-03), seguridad (RNF-09, RNF-10 y RNF-16) y accesibilidad (RNF-06); registrar y dar seguimiento a los defectos.
+          - **Salidas:** Casos de prueba, informe de verificación del incremento, registro de defectos.
+          - **Recursos:** Herramientas de pruebas automatizadas, de carga, de seguridad y de accesibilidad; entorno de pruebas; equipo de pruebas.
+
+          EOF
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/mapa-procesos.md
+          overwrite: true
+
+  transicion:
+    name: "6.4.10 Transición"
+    needs: verificacion
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/
+      - name: Agregar este proceso al documento
+        run: |
+          cat <<'EOF' >> docs/mapa-procesos.md
+          ## Proceso: 6.4.10 Transición
+
+          - **Entradas:** Versión verificada, informe de verificación, entorno de producción.
+          - **Actividades:** Planificar el despliegue; migrar la base de datos de producción; desplegar el incremento; verificar el funcionamiento en producción; entregar la documentación de uso a refugios y administradores.
+          - **Salidas:** Incremento desplegado en producción, notas de versión, documentación de uso.
+          - **Recursos:** Entorno de producción, procedimiento de despliegue, servicio de monitoreo (INT-04).
+
+          EOF
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapa-procesos
+          path: docs/mapa-procesos.md
+          overwrite: true
+
+  validacion:
+    name: "6.4.11 Validación"
+    needs: transicion
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -156,15 +267,16 @@ jobs:
       - name: Agregar este proceso al documento
         run: |
           cat <<'EOF' >> docs/mapa-procesos.md
-          ## Proceso: Testing
+          ## Proceso: 6.4.11 Validación
 
-          - **Entradas:** Componentes de software construidos
-          - **Actividades:** Diseño y ejecución de pruebas, registro de defectos
-          - **Salidas:** Reporte de pruebas, defectos identificados
-          - **Recursos:** Plan de pruebas, casos de prueba
+          - **Entradas:** Incremento en producción, necesidades de los interesados, criterios de aceptación del cliente.
+          - **Actividades:** Planificar las sesiones de validación con adoptantes y refugios; observar la ejecución de tareas reales; aplicar el cuestionario SUS; analizar los resultados y registrar los ajustes para el siguiente incremento; obtener la aceptación del cliente.
+          - **Salidas:** Informe de validación (puntaje SUS y tasa de tareas completadas), acta de aceptación del incremento, solicitudes de mejora para el siguiente incremento.
+          - **Recursos:** Cuestionario SUS, usuarios representativos (al menos 8), representante del cliente.
 
           EOF
       - name: Commit y push
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "docs(mapa-procesos): actualizar mapa de procesos (flujo único)"
+          commit_message: "docs(mapa-procesos): mapa de procesos clave de PetAdopt (flujo único, modelo incremental)"
+          file_pattern: docs/mapa-procesos.md
