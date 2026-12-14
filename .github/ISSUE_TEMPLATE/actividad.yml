@@ -52,3 +52,11 @@ body:
         - "No"
     validations:
       required: true
+
+  - type: checkboxes
+    id: componentes_tecnicos
+    attributes:
+      label: "Componentes técnicos nuevos (criterio de entrada de las actividades críticas)"
+      description: "Estandarizado en el ciclo PDCA de la Entrega 2 (E2-04a-Ciclo-PDCA) y en la práctica PR-1 (E2-05a-Practicas-Mejora-Continua). Aplica a las actividades críticas de desarrollo."
+      options:
+        - label: "Se identificaron los componentes técnicos que el equipo no ha usado en el proyecto y se hizo su prueba técnica, de máximo un día, antes de comprometer la fecha (o no aplica)."
